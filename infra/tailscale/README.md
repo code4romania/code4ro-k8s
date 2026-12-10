@@ -43,12 +43,9 @@ The tailnet policy is not in this repo. The relevant part:
 
 ### Giving someone access
 
-Tailscale can't read GitHub teams: group sync only works with Okta, Microsoft Entra ID and Google
-Workspace. `group:k8s` is therefore a hand-kept copy of the GitHub team `k8s`.
-
-- **Add:** add them to the GitHub team `k8s` **and** to `group:k8s` in the tailnet policy. Copy their
-  exact login from the Users page in the Tailscale admin console.
-- **Remove:** remove them from both.
+- **Add:** add them to `group:k8s` in the tailnet policy. Copy their exact login from the Users page
+  in the Tailscale admin console.
+- **Remove:** remove them from `group:k8s`.
 
 ### Laptop setup
 
