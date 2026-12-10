@@ -10,7 +10,7 @@ spec:
       helm:
         values: |
           apiServerProxyConfig:
-            mode: "noauth"
+            mode: "true"
       repoURL: https://pkgs.tailscale.com/helmcharts
       targetRevision: 1.106.4
     - repoURL: https://github.com/code4romania/code4ro-k8s.git

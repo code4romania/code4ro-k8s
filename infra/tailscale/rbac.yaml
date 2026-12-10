@@ -1,0 +1,17 @@
+# kubectl access through the Tailscale operator's API server proxy (auth mode).
+#
+# The proxy impersonates the caller's Tailscale identity. A tailnet policy grant gives members of
+# `group:k8s` the Kubernetes group `tailnet-cluster-admins`, which this binding makes cluster-admin.
+# See README.md in this folder for the policy and laptop setup.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tailnet-cluster-admins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: tailnet-cluster-admins
