@@ -12,7 +12,7 @@ spec:
           apiServerProxyConfig:
             mode: "true"
       repoURL: https://pkgs.tailscale.com/helmcharts
-      targetRevision: 1.106.4
+      targetRevision: 1.106.5
     - repoURL: https://github.com/code4romania/code4ro-k8s.git
       targetRevision: HEAD
       ref: myRepo
