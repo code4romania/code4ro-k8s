@@ -1,0 +1,221 @@
+fullnameOverride: redirectioneaza
+
+image:
+  repository: code4romania/redirectioneaza
+  tag: 3.5.26
+
+ingress:
+  enabled: true
+  annotations:
+    "cert-manager.io/cluster-issuer": letsencrypt
+    # "nginx.ingress.kubernetes.io/from-to-www-redirect": "true"
+  hosts:
+    - host: test.redirectioneaza.ro
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls:
+    - secretName: web-ssl
+      hosts:
+        - test.redirectioneaza.ro
+        # - www.redirectioneaza.ro
+
+service:
+  port: 80
+
+livenessProbe:
+  httpGet:
+    path: /health
+readinessProbe:
+  httpGet:
+    path: /health
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 768Mi
+  limits:
+    cpu: 2000m
+    memory: 2048Mi
+
+env:
+  - name: LOG_LEVEL
+    value: "INFO"
+  # - name: ENABLE_DJANGO_ADMIN
+  #   value: "true"
+  - name: ENABLE_CACHE
+    value: "false"
+  - name: USE_S3
+    value: "true"
+  - name: PROXY_SSL_HEADER
+    value: "HTTP_CLOUDFRONT_FORWARDED_PROTO"
+  - name: APEX_DOMAIN
+    value: "redirectioneaza.ro"
+  - name: AWS_S3_PUBLIC_CUSTOM_DOMAIN
+    value: "redirectioneaza.ro"
+  - name: AWS_S3_STATIC_CUSTOM_DOMAIN
+    value: "redirectioneaza.ro"
+  - name: AWS_S3_STORAGE_DEFAULT_BUCKET_NAME
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_S3_STORAGE_DEFAULT_BUCKET_NAME
+  - name: AWS_S3_STORAGE_PUBLIC_BUCKET_NAME
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_S3_STORAGE_PUBLIC_BUCKET_NAME
+  - name: AWS_S3_STORAGE_STATIC_BUCKET_NAME
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_S3_STORAGE_STATIC_BUCKET_NAME
+  - name: AWS_S3_PUBLIC_ACL
+    value: "private"
+  - name: AWS_S3_STATIC_ACL
+    value: "private"
+  - name: AWS_S3_STATIC_PREFIX
+    value: "static"
+  - name: AWS_REGION_NAME
+    value: "eu-west-1" # "eu-central-1"
+  - name: EMAIL_BACKEND
+    value: "django_ses.SESBackend"
+  - name: DEFAULT_FROM_EMAIL
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DEFAULT_FROM_EMAIL
+  - name: SENTRY_TRACES_SAMPLE_RATE
+    value: "0.3"
+  - name: SENTRY_PROFILES_SAMPLE_RATE
+    value: "0.5"
+  - name: GUNICORN_WORKERS_COUNT
+    value: "3"
+  - name: GUNICORN_WORKERS_TIMEOUT
+    value: "60"
+  - name: DJANGO_Q_WORKERS_COUNT
+    value: "2"
+  - name: DJANGO_Q_RECYCLE_RATE
+    value: "50"
+  - name: DJANGO_Q_TIMEOUT_SECONDS
+    value: "1200"
+  - name: DJANGO_Q_RETRY_AFTER_TIMEOUT_SECONDS
+    value: "120"
+  - name: DJANGO_Q_POLL_SECONDS
+    value: "4"
+  - name: TIMEDELTA_FORMS_DOWNLOAD_MINUTES
+    value: "20"
+  - name: REDIRECTIONS_LIMIT_DAY
+    value: "25"
+  - name: ENABLE_MULTIPLE_FORMS
+    value: "true"
+  - name: ENABLE_BYOF
+    value: "true"
+  - name: ENABLE_CSV_DOWNLOAD
+    value: "true"
+  - name: GOOGLE_ANALYTICS_ID
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: GOOGLE_ANALYTICS_ID
+  - name: CAPTCHA_REQUIRED_SCORE
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: CAPTCHA_REQUIRED_SCORE
+
+  - name: SECRET_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: SECRET_KEY
+  - name: ENCRYPT_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: ENCRYPT_KEY
+  - name: DATABASE_NAME
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DATABASE_NAME
+  - name: DATABASE_USER
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DATABASE_USER
+  - name: DATABASE_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DATABASE_PASSWORD
+  - name: DATABASE_HOST
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DATABASE_HOST
+  - name: DATABASE_PORT
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DATABASE_PORT
+  - name: DJANGO_ADMIN_EMAIL
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DJANGO_ADMIN_EMAIL
+  - name: DJANGO_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: DJANGO_ADMIN_PASSWORD
+  - name: SENTRY_DSN
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: SENTRY_DSN
+  - name: CAPTCHA_PUBLIC_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: CAPTCHA_PUBLIC_KEY
+  - name: CAPTCHA_PRIVATE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: CAPTCHA_PRIVATE_KEY
+  - name: AWS_COGNITO_REGION
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_COGNITO_REGION
+  - name: AWS_COGNITO_DOMAIN
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_COGNITO_DOMAIN
+  - name: AWS_COGNITO_USER_POOL_ID
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_COGNITO_USER_POOL_ID
+  - name: AWS_COGNITO_CLIENT_ID
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_COGNITO_CLIENT_ID
+  - name: AWS_COGNITO_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_COGNITO_CLIENT_SECRET
+  - name: NGOHUB_API_ACCOUNT
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: NGOHUB_API_ACCOUNT
+  - name: NGOHUB_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: NGOHUB_API_KEY
