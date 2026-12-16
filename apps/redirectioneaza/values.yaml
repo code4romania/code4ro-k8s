@@ -8,17 +8,27 @@ ingress:
   enabled: true
   annotations:
     "cert-manager.io/cluster-issuer": letsencrypt
-    # "nginx.ingress.kubernetes.io/from-to-www-redirect": "true"
+    # Only accept traffic from CloudFront, which sends these credentials as an
+    # `Authorization` origin header. The secret is in sealed-secret-origin-auth.yaml.
+    "nginx.ingress.kubernetes.io/auth-type": basic
+    "nginx.ingress.kubernetes.io/auth-secret": redirectioneaza-origin-auth
+    "nginx.ingress.kubernetes.io/auth-realm": origin
+  # CloudFront forwards the viewer's Host header, so match the public domains
+  # (the app also uses it to resolve partner subdomains).
   hosts:
-    - host: test.redirectioneaza.ro
+    - host: redirectioneaza.ro
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+    - host: "*.redirectioneaza.ro"
       paths:
         - path: /
           pathType: ImplementationSpecific
   tls:
     - secretName: web-ssl
       hosts:
-        - test.redirectioneaza.ro
-        # - www.redirectioneaza.ro
+        - redirectioneaza.ro
+        - "*.redirectioneaza.ro"
 
 service:
   port: 80
@@ -70,6 +80,17 @@ env:
       secretKeyRef:
         name: redirectioneaza-secret
         key: AWS_S3_STORAGE_STATIC_BUCKET_NAME
+  - name: AWS_ACCESS_KEY_ID
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_ACCESS_KEY_ID
+  - name: AWS_SECRET_ACCESS_KEY
+    valueFrom:
+      secretKeyRef:
+        name: redirectioneaza-secret
+        key: AWS_SECRET_ACCESS_KEY
+
   - name: AWS_S3_PUBLIC_ACL
     value: "private"
   - name: AWS_S3_STATIC_ACL
@@ -77,7 +98,7 @@ env:
   - name: AWS_S3_STATIC_PREFIX
     value: "static"
   - name: AWS_REGION_NAME
-    value: "eu-west-1" # "eu-central-1"
+    value: "eu-central-1"
   - name: EMAIL_BACKEND
     value: "django_ses.SESBackend"
   - name: DEFAULT_FROM_EMAIL
