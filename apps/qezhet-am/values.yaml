@@ -105,3 +105,9 @@ env:
     value: "10485760"
   - name: UPLOAD_MAX_IMAGE_BYTES
     value: "5242880"
+
+  - name: SENTRY_API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: qezhet-am-secret
+        key: SENTRY_API_TOKEN
