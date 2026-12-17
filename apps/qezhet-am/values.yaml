@@ -2,7 +2,7 @@ fullnameOverride: qezhet-am
 
 image:
   repository: code4romania/armenia-service-map-backend
-  tag: 1.0.6
+  tag: 1.0.8
 
 ingress:
   enabled: true
@@ -37,6 +37,11 @@ env:
     value: "production"
   - name: CORS_ORIGIN
     value: "https://www.qezhet.am"
+  # Sentry DSN only allows sending events, so it is not kept as a secret.
+  - name: SENTRY_DSN
+    value: "https://f85158e2cd079ca3503683158048fcb1@o375441.ingest.us.sentry.io/4512612897587200"
+  - name: SENTRY_ENVIRONMENT
+    value: "production"
   - name: DATABASE_URL
     valueFrom:
       secretKeyRef:
