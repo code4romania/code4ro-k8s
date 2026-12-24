@@ -7,6 +7,7 @@ image:
 ingress:
   enabled: true
   annotations:
+    "nginx.ingress.kubernetes.io/proxy-body-size": "200m"
     "cert-manager.io/cluster-issuer": letsencrypt
     # Only accept traffic from CloudFront, which sends these credentials as an
     # `Authorization` origin header. The secret is in sealed-secret-origin-auth.yaml.
