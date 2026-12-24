@@ -2,7 +2,7 @@ fullnameOverride: redirectioneaza
 
 image:
   repository: code4romania/redirectioneaza
-  tag: 3.5.26
+  tag: 3.27.0
 
 ingress:
   enabled: true
