@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: weblate
+  namespace: argocd
+spec:
+  project: infra
+  sources:
+    - path: infra/weblate
+      repoURL: https://github.com/code4romania/code4ro-k8s.git
+      targetRevision: HEAD
+      ref: myRepo
+    - repoURL: https://helm.weblate.org
+      targetRevision: 1.1.1
+      chart: weblate
+      helm:
+        valueFiles:
+          - $myRepo/infra/weblate/helm-chart-values/values.yaml
+  destination:
+    namespace: weblate
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - CreateNamespace=true

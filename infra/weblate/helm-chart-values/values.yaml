@@ -1,0 +1,118 @@
+# Values for the upstream Weblate chart (https://github.com/WeblateOrg/helm).
+# Rollout and restore steps: infra/weblate/README.md
+
+# Kept at 0 until /app/data has been copied over from the old instance.
+# Set to 1 in the follow-up PR (see README, "Cutover").
+replicaCount: 0
+
+# Secret keys: postgresql-user, postgresql-password, redis-password,
+# email-user, email-password, admin-user, admin-password (see README).
+existingSecret: weblate-credentials
+
+# Every key in this Secret becomes an env var in the Weblate container.
+# Put secret WEBLATE_* settings here (e.g. social auth client secrets).
+externalSecretName: weblate-env
+
+siteDomain: translate.commitglobal.org
+allowedHosts: translate.commitglobal.org
+siteTitle: translate.commit
+
+# Email: SMTP endpoint and sender addresses come from the weblate-env Secret.
+# Kubernetes expands $(VAR) from it when the container starts.
+emailHost: "$(EMAIL_HOST)"
+emailPort: "$(EMAIL_PORT)"
+serverEmail: "$(SERVER_EMAIL)"
+defaultFromEmail: "$(DEFAULT_FROM_EMAIL)"
+emailTLS: true
+emailSSL: false
+
+# Non-secret Weblate settings, passed as env vars. Values must be strings.
+# Env var reference: https://docs.weblate.org/en/latest/admin/install/docker.html#docker-environment
+extraConfig:
+  # The image sizes its worker pool from the node's CPU count, so pin it.
+  WEBLATE_WORKERS: "2"
+  # TLS terminates at ingress-nginx; trust its X-Forwarded-Proto header.
+  WEBLATE_ENABLE_HTTPS: "1"
+  WEBLATE_SECURE_PROXY_SSL_HEADER: "HTTP_X_FORWARDED_PROTO,https"
+  # ingress-nginx passes the real client IP (proxy protocol from the Hetzner LB)
+  # in X-Forwarded-For; trust it from in-cluster addresses only.
+  WEBLATE_IP_PROXY_HEADER: "HTTP_X_FORWARDED_FOR"
+  WEBLATE_TRUSTED_PROXY_ADDRESSES: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+
+  WEBLATE_REGISTRATION_OPEN: "0"
+  WEBLATE_REGISTRATION_ALLOW_BACKENDS: "google-oauth2"
+
+  WEBLATE_WEBSITE_REQUIRED: "0"
+
+  # Google login (WEBLATE_SOCIAL_AUTH_GOOGLE_OAUTH2_*) is in the weblate-env Secret.
+
+  # GitHub pull requests (WEBLATE_GITHUB_*) are in the weblate-env Secret.
+
+  # Upload limit of the nginx inside the image. Keep the ingress
+  # proxy-body-size annotation below at the same value.
+  CLIENT_MAX_BODY_SIZE: "200M"
+
+  # Turn off the "Component seems unused" alert.
+  WEBLATE_UNUSED_ALERT_DAYS: "0"
+
+# Python settings not covered by env vars, mounted as
+# /app/data/settings-override.py and run after the env-based settings:
+# configOverride: |
+#   SOME_SETTING = "value"
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.ingress.kubernetes.io/proxy-body-size: 200m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+  hosts:
+    - host: translate.commitglobal.org
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: translate-commitglobal-org-tls
+      hosts:
+        - translate.commitglobal.org
+
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 10Gi
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 2Gi
+  limits:
+    cpu: "2"
+    memory: 3Gi
+
+# User and password come from weblate-credentials. $(DB_HOST) and $(DB_NAME) are keys
+# in the weblate-env Secret, expanded by Kubernetes when the container starts.
+postgresql:
+  enabled: false
+  postgresqlHost: "$(DB_HOST)"
+  auth:
+    database: "$(DB_NAME)"
+  service:
+    ports:
+      postgresql: 5432
+
+cache:
+  existingSecret:
+    secretName: weblate-credentials
+    passwordKey: redis-password
+valkey:
+  enabled: true
+  auth:
+    enabled: true
+    usersExistingSecret: weblate-credentials
+    aclUsers:
+      default:
+        passwordKey: redis-password
+  dataStorage:
+    enabled: false
