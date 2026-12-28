@@ -28,9 +28,10 @@ Renovate opens PRs for new chart versions.
 
 Both Secrets are SealedSecrets. Plaintext templates live in gitignored folders
 next to this file: fill them in and seal them with the command at the top of
-each template.
+each template. The sealed files must stay directly in `infra/weblate/`: Argo CD
+applies only that folder's top level, not its subfolders.
 
-`weblate-credentials` (sealed into `sealed-secret.yaml`), used through the
+`weblate-credentials` (sealed into `credentials-sealed-secret.yaml`), used through the
 chart's `existingSecret`, which requires all seven keys:
 
 | Key | Used for |
@@ -91,14 +92,14 @@ components set to **Git** keep pushing directly over SSH.
 | Path | Contents | Lost if the volume is lost? |
 |------|----------|------------------------------|
 | `secret` | Django secret key | Sessions and signed links break |
-| `ssh/` | Weblate's SSH key, used to push to GitHub and the backup Storage Box | Pushes and backups fail until a new key is added to the GitHub user and the Storage Box |
+| `ssh/` | Weblate's SSH key, used to push to GitHub | Pushes fail until a new key is added to the GitHub user |
 | `media/` | Screenshots and other uploads | Gone (the database still references them) |
 | `vcs/` | Git checkouts of all components | Re-cloned, but commits not yet pushed are lost |
 
 ## Cutover from the old instance
 
-The old instance's database is kept; only `/app/data` is restored from its
-Weblate (Borg) backup. On first start Weblate migrates the database from
+The old instance's database is kept; only its data dir (`/app/data`) is copied
+over. On first start Weblate migrates the database from
 5.17.1 to the chart's version, so the old instance can't use it afterwards.
 
 ### PR 1: everything except the Weblate pod
@@ -114,23 +115,16 @@ Weblate (Borg) backup. On first start Weblate migrates the database from
 
 1. On the old instance, wait for the Celery queues to empty
    (`weblate celery_queues`).
-2. In its admin UI, **Management → Backups**, trigger a backup on the existing
-   repository and wait for it to finish. Don't use last night's: `/app/data` has
-   to match the live database.
-3. Stop the old Weblate (web and Celery). Keep its PostgreSQL running.
-4. Extract that backup locally. The passphrase is shown on the same Backups
-   page. Borg keeps the archived path, so with the Docker image the data dir
-   ends up under `./app/data`. Adjust the `tar -C` path if the old instance used
-   a different data dir.
+2. Stop the old Weblate (web and Celery). Keep its PostgreSQL running, so the
+   data dir matches the live database.
+3. On the old server, archive the data dir (`/app/data` inside the container;
+   use the host path of its volume) and copy the archive to your machine:
 
    ```bash
-   export BORG_PASSPHRASE='<passphrase>'
-   borg list <repository>
-   borg extract <repository>::<archive>
-   tar -C app/data -czf weblate-data.tgz .
+   tar -C <old-data-dir> -czf weblate-data.tgz .
    ```
 
-5. Copy it into the PVC through a temporary pod running as uid 1000, the user
+4. Copy it into the PVC through a temporary pod running as uid 1000, the user
    the Weblate image runs as:
 
    ```bash
@@ -163,8 +157,8 @@ Weblate (Borg) backup. On first start Weblate migrates the database from
    kubectl -n weblate delete pod weblate-restore
    ```
 
-   Keep `app/data/ssh/` from the extracted backup in the team password manager
-   (see Backups), then delete the local copy.
+   Keep the `ssh/` folder from the archive in the team password manager, then
+   delete the local copy.
 
 ### PR 2: start Weblate
 
@@ -180,26 +174,6 @@ the restore first.
    pushing a component to GitHub works over SSH.
 4. If the old database had no user named `admin`, the first start creates one
    with a random password. Delete or disable it.
-
-## Backups
-
-Weblate's built-in Borg backup (daily: database dump plus `/app/data`) goes to a
-Hetzner Storage Box (BX11). The backup settings live in the database, so they
-are configured in the admin UI, not here.
-
-After cutover:
-
-1. Create the Storage Box in the Hetzner console with SSH support enabled.
-2. Add Weblate's public SSH key (shown under **Management → SSH keys**) to the
-   Storage Box.
-3. In **Management → Backups**, add the repository
-   `ssh://uXXXXXX@uXXXXXX.your-storagebox.de:23/./weblate`, then disable or
-   remove the backup repository carried over from the old instance.
-4. Store the new repository's passphrase and Weblate's SSH private key in the
-   team password manager. If both the database and the volume are lost, the
-   backup can't be opened without them.
-
-Restore steps: [Weblate backup docs](https://docs.weblate.org/en/latest/admin/backup.html).
 
 ## Upgrades
 
