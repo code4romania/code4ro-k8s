@@ -1,9 +1,7 @@
 # Values for the upstream Weblate chart (https://github.com/WeblateOrg/helm).
 # Rollout and restore steps: infra/weblate/README.md
 
-# Kept at 0 until /app/data has been copied over from the old instance.
-# Set to 1 in the follow-up PR (see README, "Cutover").
-replicaCount: 0
+replicaCount: 1
 
 # Secret keys: postgresql-user, postgresql-password, redis-password,
 # email-user, email-password, admin-user, admin-password (see README).
