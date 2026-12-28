@@ -46,12 +46,15 @@ autoscaling:
   minReplicas: 1
   maxReplicas: 5
   targetCPUUtilizationPercentage: 80
-  targetMemoryUtilizationPercentage: 90
+  behavior:
+    scaleUp:
+      # Ignore sub-minute CPU spikes (background jobs) instead of adding pods.
+      stabilizationWindowSeconds: 120
 
 resources:
   requests:
-    cpu: 500m
-    memory: 1536Mi
+    cpu: 250m
+    memory: 1280Mi
   limits:
     cpu: 2000m
     memory: 2048Mi
